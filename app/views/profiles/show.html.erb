@@ -1,0 +1,39 @@
+<div class="profile-page">
+  <div class="profile-card">
+    <div class="profile-header">
+      <div class="profile-avatar">
+        <i class="fa-solid fa-user-astronaut"></i>
+      </div>
+      <h2><%= current_user.email %></h2>
+      <p class="profile-member-since">Member since <%= current_user.created_at.strftime("%B %Y") %></p>
+    </div>
+
+    <div class="profile-section">
+      <h3>Search History</h3>
+
+      <% if @search_histories.any? %>
+        <div class="search-history-list">
+          <% @search_histories.each do |search| %>
+            <div class="search-history-item">
+              <div class="search-history-query">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <span><%= search.query %></span>
+              </div>
+              <div class="search-history-details">
+                <span class="search-history-results"><%= search.results_count %> satellites found</span>
+                <span class="search-history-date"><%= search.created_at.strftime("%b %d, %Y %H:%M") %></span>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <p class="search-history-empty">No searches yet. Go find some satellites!</p>
+      <% end %>
+    </div>
+
+    <div class="profile-actions">
+      <%= link_to "Back to Map", root_path, class: "profile-btn" %>
+      <%= button_to "Log Out", logout_path, method: :delete, class: "profile-btn profile-btn-logout" %>
+    </div>
+  </div>
+</div>

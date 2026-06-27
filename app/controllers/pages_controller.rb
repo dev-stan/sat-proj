@@ -27,6 +27,15 @@ class PagesController < ApplicationController
         radius = 30
       )
 
+      if current_user
+        current_user.search_histories.create(
+          query: city,
+          latitude: coordinates[:latitude],
+          longitude: coordinates[:longitude],
+          results_count: satelite_list.size
+        )
+      end
+
       render json: {
         satellites: satelite_list,
         observer_lat: coordinates[:latitude],

@@ -31,7 +31,7 @@ class SateliteTrack
 
   def self.get_satelite_nearby(latitude, longitude, altitude, radius, category_id = 0)
     # Build the request URL with the specified category_id
-    uri = URI("#{BASE_URL}/above/#{latitude}/#{longitude}/#{altitude}/#{radius}/#{category_id}/&apiKey=#{N2YO_TOKEN}")
+    uri = URI("#{BASE_URL}/above/#{latitude}/#{longitude}/#{altitude}/#{radius}/#{category_id}/?apiKey=#{N2YO_TOKEN}")
     response = Net::HTTP.get(uri)
     data = JSON.parse(response)
 

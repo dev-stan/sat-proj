@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Satellite Tracking — Prezentacja</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/black.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/monokai.css">
+<style>
+  :root { --r-heading-font: 'Segoe UI', system-ui, sans-serif; --r-main-font: 'Segoe UI', system-ui, sans-serif; }
+  .reveal h1, .reveal h2, .reveal h3 { text-transform: none; }
+  .reveal h1 { font-size: 2.2em; }
+  .reveal h2 { font-size: 1.6em; }
+  .reveal h3 { font-size: 1.2em; }
+  .reveal p, .reveal li { font-size: 0.75em; line-height: 1.5; }
+  .reveal pre { font-size: 0.48em; }
+  .reveal img.screenshot { max-height: 480px; border-radius: 8px; box-shadow: 0 4px 24px rgba(0,0,0,0.5); }
+  .reveal .subtitle { color: #aaa; font-size: 0.7em; margin-top: 0.5em; }
+  .reveal ul { text-align: left; }
+  .reveal .two-col { display: flex; gap: 2em; align-items: flex-start; }
+  .reveal .two-col > * { flex: 1; }
+  .accent { color: #5dadec; }
+  .reveal code { font-size: 0.85em; }
+  .reveal section { text-align: left; }
+  .reveal .center { text-align: center; }
+</style>
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+<!-- 1. Slajd tytułowy -->
+<section class="center">
+  <h1>🛰️ Satellite Tracking</h1>
+  <p style="font-size:1em; color:#5dadec;">satellitesaboveme.com</p>
+  <br>
+  <p>Stanisław Zalewski</p>
+  <p class="subtitle">Czerwiec 2026</p>
+</section>
+
+<!-- 2. Opis projektu -->
+<section>
+  <h2>Opis projektu</h2>
+  <p>Aplikacja webowa do śledzenia satelitów nad wskazaną lokalizacją w czasie rzeczywistym.</p>
+  <ul>
+    <li>Wizualizacja pozycji satelitów na mapie (Mapbox)</li>
+    <li>Wyszukiwanie lokalizacji po nazwie miasta</li>
+    <li>Dane z API <span class="accent">N2YO</span> (radio passes)</li>
+    <li>System rejestracji i logowania użytkowników</li>
+    <li>Historia wyszukiwań w profilu użytkownika</li>
+  </ul>
+</section>
+
+<!-- 3. Zastosowane technologie -->
+<section>
+  <h2>Zastosowane technologie</h2>
+  <ul>
+    <li><strong>HTML</strong> — szablony ERB, struktura widoków</li>
+    <li><strong>CSS / Bootstrap 5</strong> — responsywny layout, custom SCSS</li>
+    <li><strong>JavaScript</strong> — Stimulus.js, Mapbox GL JS, interaktywna mapa</li>
+    <li><strong>MySQL</strong> — baza danych (users, search_histories, satelites)</li>
+    <li><strong>PHP</strong> — mikro-API do pobierania danych TLE satelity</li>
+    <li><strong>Ruby on Rails 7.2</strong> — backend, autentykacja, routing</li>
+    <li><strong>API zewnętrzne</strong> — N2YO (satelity), Mapbox (geokodowanie)</li>
+  </ul>
+</section>
+
+<!-- 4. Screenshot — strona główna -->
+<section class="center">
+  <h2>Strona główna</h2>
+  <img class="screenshot" src="home.png" alt="Strona główna">
+</section>
+
+<!-- 5. Screenshot — mapa -->
+<section class="center">
+  <h2>Mapa satelitów</h2>
+  <img class="screenshot" src="map.png" alt="Mapa satelitów">
+</section>
+
+<!-- 6. Schemat bazy danych -->
+<section>
+  <h2>Schemat bazy danych</h2>
+  <pre><code class="language-ruby">create_table "users" do |t|
+  t.string  "email",           null: false  # unique index
+  t.string  "password_digest", null: false
+end
+
+create_table "search_histories" do |t|
+  t.bigint  "user_id",       null: false  # FK → users
+  t.string  "query"
+  t.float   "latitude"
+  t.float   "longitude"
+  t.integer "results_count"
+end
+
+create_table "satelites" do |t|
+  t.integer "sat_id"
+  t.float   "observer_lat"
+  t.float   "observer_lng"
+  t.string  "satname"
+end</code></pre>
+</section>
+
+<!-- 7. Serwis — pobieranie danych -->
+<section>
+  <h2>Pobieranie danych z API</h2>
+  <pre><code class="language-ruby">class SateliteTrack
+  BASE_URL = "https://api.n2yo.com/rest/v1/satellite"
+
+  def self.get_satelite_nearby(lat, lng, alt, radius, category = 0)
+    uri = URI("#{BASE_URL}/above/#{lat}/#{lng}/#{alt}/#{radius}/#{category}/?apiKey=#{N2YO_TOKEN}")
+    data = JSON.parse(Net::HTTP.get(uri))
+
+    data["above"]&.map do |sat|
+      { sat_id: sat["satid"], satname: sat["satname"],
+        distance: calculate_distance(lat, lng, sat["satlat"], sat["satlng"]),
+        satalt: sat["satalt"], launchdate: sat["launchDate"] }
+    end&.sort_by { |s| s[:distance] }
+  end
+
+  def self.geocode_city(city_name)
+    # Mapbox Geocoding API → { latitude:, longitude: }
+  end
+end</code></pre>
+</section>
+
+<!-- 8. Autentykacja -->
+<section>
+  <h2>System użytkowników</h2>
+  <pre><code class="language-ruby">class User < ApplicationRecord
+  has_secure_password                    # bcrypt
+  has_many :search_histories, dependent: :destroy
+  validates :email, presence: true, uniqueness: true,
+            format: { with: URI::MailTo::EMAIL_REGEXP }
+end
+
+# ApplicationController
+def current_user
+  @current_user ||= User.find_by(id: session[:user_id])
+end</code></pre>
+  <p>Rejestracja, logowanie (session-based), profil z historią wyszukiwań.</p>
+</section>
+
+<!-- 9. Frontend — Stimulus -->
+<section>
+  <h2>Frontend — Stimulus + Mapbox</h2>
+  <pre><code class="language-javascript">// map_controller.js
+connect() {
+  this.map = new mapboxgl.Map({
+    container: this.mapTarget,
+    style: 'mapbox://styles/mapbox/streets-v11',
+    center: [16.93, 52.41], zoom: 6
+  })
+  this.initializeMapAndCards(this.satellites, 52.41, 16.93, 'Poznan')
+}
+
+// Markery + popup z informacjami o satelicie
+// Karty w sidebarze zsynchronizowane z mapą
+// Wyszukiwanie miast przez fetch → /search</code></pre>
+</section>
+
+<!-- 10. PHP — mikro-API -->
+<section>
+  <h2>PHP — API danych TLE</h2>
+  <pre><code class="language-php">&lt;?php
+header('Content-Type: application/json');
+
+$n2yo_token = getenv('N2YO_TOKEN');
+$sat_id     = intval($_GET['id'] ?? 0);
+
+if (!$sat_id) {
+    http_response_code(400);
+    echo json_encode(['error' => 'Parametr id jest wymagany']);
+    exit;
+}
+
+$url      = "https://api.n2yo.com/rest/v1/satellite/tle/{$sat_id}?apiKey={$n2yo_token}";
+$response = file_get_contents($url);
+$data     = json_decode($response, true);
+
+echo json_encode([
+    'sat_id'  => $data['info']['satid']   ?? null,
+    'satname' => $data['info']['satname'] ?? null,
+    'tle'     => $data['tle']             ?? null
+]);</code></pre>
+  <p>Endpoint: <code>/api/satellite_info.php?id=25544</code> — zwraca dane TLE satelity (np. ISS).</p>
+</section>
+
+<!-- 11. Podsumowanie -->
+<section class="center">
+  <h2>Podsumowanie</h2>
+  <p style="font-size:0.85em;">Aplikacja łączy dane z API N2YO z wizualizacją Mapbox,<br>
+  umożliwiając śledzenie satelitów nad dowolną lokalizacją.</p>
+  <br>
+  <p class="accent" style="font-size:0.9em;">satellitesaboveme.com</p>
+  <p class="subtitle">Dziękuję za uwagę</p>
+</section>
+
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
+<script>
+Reveal.initialize({
+  hash: true,
+  slideNumber: true,
+  plugins: [ RevealHighlight ]
+});
+</script>
+</body>
+</html>

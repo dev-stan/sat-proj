@@ -51,8 +51,8 @@ https://github.com/user-attachments/assets/06ea856c-87fe-446f-a866-8d63562f8779
 4. Configure API keys:
    - Add your N2YO API key and Mapbox token to the environment variables:
      ```bash
-     export N2YO_TOKRN=your_n2yo_token
-     export MAPBOX_TOKEN=your_mapbox_token
+     export N2YO_TOKRN=XA7URP-C4AQEN-6W4PCY-5SA9
+     export MAPBOX_TOKEN=pk.eyJ1Ijoic3RhbnphbCIsImEiOiJjbHZrZGUxMmIxbnFuMmlwdXN1dHdnaHl0In0.VMt5dTMfCLySC2UZYeEZDw
      ```
 
 

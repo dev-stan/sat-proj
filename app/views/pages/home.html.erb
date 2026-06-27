@@ -1,4 +1,16 @@
 <body>
+  <div class="auth-nav">
+    <% if logged_in? %>
+      <%= link_to profile_path, class: "auth-nav-btn" do %>
+        <i class="fa-solid fa-user-astronaut"></i> Profile
+      <% end %>
+      <%= button_to "Log Out", logout_path, method: :delete, class: "auth-nav-btn auth-nav-logout" %>
+    <% else %>
+      <%= link_to "Log In", login_path, class: "auth-nav-btn" %>
+      <%= link_to "Register", register_path, class: "auth-nav-btn auth-nav-register" %>
+    <% end %>
+  </div>
+
   <header class="header" id="header">
     <h1>satellitesaboveme.com</h1>
     <%= render 'search' %>
